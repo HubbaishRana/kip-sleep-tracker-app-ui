@@ -1,0 +1,19 @@
+/*! Kip · Tailwind CSS theme · Motionmart · © 2026 Motionmart. MIT License. */
+/* Tailwind CSS v4. Import this file once, after Tailwind, in your global CSS:
+ *   @import "tailwindcss";
+ *   @import "./kip.css";
+ * The pack colours become Tailwind colours (bg-kip-accent, text-kip-ink, border-kip-accent/40 ...),
+ * and changing them here recolours every Kip component as well.
+ * Tailwind CSS v3: keep only the :root block with the hex values, and add
+ *   colors: { 'kip-accent': 'var(--kip-accent)', 'kip-ink': 'var(--kip-ink)' } to theme.extend in tailwind.config. */
+@theme {
+  --color-kip-accent: #e8a15a;
+  --color-kip-ink: #1a1206;
+}
+
+@layer base {
+  :root {
+    --kip-accent: var(--color-kip-accent);
+    --kip-ink: var(--color-kip-ink);
+  }
+}
