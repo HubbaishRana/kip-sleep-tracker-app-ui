@@ -164,7 +164,7 @@ button.mmkz__row:active,a.mmkz__row:active{background:var(--mmkz-fill2)}
 .mmkz__sheet--on{transform:none}
 .mmkz__grab{flex:none;display:block;width:36px;height:5px;margin:6px auto 0;border-radius:3px;background:var(--mmkz-faint)}
 .mmkz__shead{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;height:48px;padding:0 6px}
-.mmkz__shead > b{font-size:16px;font-weight:600;white-space:nowrap}
+.mmkz__shead > b{font-size:16px;font-weight:500;white-space:nowrap}
 .mmkz__shead > div{display:flex}
 .mmkz__shead > div:last-child{justify-content:flex-end}
 .mmkz__sbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:34px}
@@ -528,7 +528,41 @@ function kzVar(el, name, fb = "#888") {
     c = { t: now, cs: getComputedStyle(el) };
     KZ_VARS.set(el, c);
   }
-  return c.cs.getPropertyValue(name).trim() || fb;
+  const v = c.cs.getPropertyValue(name).trim();
+  return v ? /\(from |color-mix|calc\(/.test(v) ? kzResolve(el, v) : v : fb;
+}
+const KZ_RES = /* @__PURE__ */ new Map();
+const KZ_PROBE = /* @__PURE__ */ new WeakMap();
+function kzResolve(el, v) {
+  let r = KZ_RES.get(v);
+  if (r) return r;
+  let p = KZ_PROBE.get(el);
+  if (!p || !p.isConnected) {
+    p = document.createElement("i");
+    p.hidden = true;
+    el.appendChild(p);
+    KZ_PROBE.set(el, p);
+  }
+  p.style.color = v;
+  r = getComputedStyle(p).color;
+  if (!r) return v;
+  if (KZ_RES.size > 200) KZ_RES.clear();
+  KZ_RES.set(v, r);
+  return r;
+}
+function kzOnAccent(root, fn) {
+  if (typeof window === "undefined") return;
+  let last = "", seen = false, n = 0;
+  const id = window.setInterval(() => {
+    if (!root.isConnected) {
+      if (seen || ++n > 60) clearInterval(id);
+      return;
+    }
+    seen = true;
+    const a = getComputedStyle(root).getPropertyValue("--mmkz-a").trim();
+    if (last && a !== last) fn();
+    last = a;
+  }, 300);
 }
 const KZ_IC = {
   back: '<path d="m14.5 5-7 7 7 7"/>',
@@ -617,6 +651,7 @@ const KZ_THEME_CSS = `
 .mmkz{--mmkz-awake:#e4e4e7;--mmkz-rem:#ad9ff2;--mmkz-light:#6f90e8;--mmkz-deep:#3a52c8;--mmkz-hr:#ff8a7a;--mmkz-hrv:#7fd6b0;--mmkz-temp:#e8c27a}
 .mmkz:not(.mmkz--dark){--mmkz-at:color-mix(in srgb,var(--mmkz-a) 58%,#000);--mmkz-tint:color-mix(in srgb,var(--mmkz-a) 16%,transparent);--mmkz-awake:#c2c2c8;--mmkz-rem:#8b78e6;--mmkz-light:#5277de;--mmkz-deep:#2a3fa8;--mmkz-hr:#e0553f;--mmkz-hrv:#23946a;--mmkz-temp:#b8841f}
 .mmkz.mmkz--dark{--mmkz-at:var(--mmkz-a);--mmkz-tint:color-mix(in srgb,var(--mmkz-a) 16%,transparent);--mmkz-bg:#000;--mmkz-card:#141414}
+@supports (color:oklch(from red l c h)){.mmkz{--mmkz-rem:oklch(from var(--mmkz-a) 0.7462 calc(c * 0.9745) calc(h + 226.78));--mmkz-light:oklch(from var(--mmkz-a) 0.6675 calc(c * 1.1209) calc(h + 202.95));--mmkz-deep:oklch(from var(--mmkz-a) 0.4926 calc(c * 1.5206) calc(h + 205.35))}.mmkz:not(.mmkz--dark){--mmkz-rem:oklch(from var(--mmkz-a) 0.6402 calc(c * 1.3174) calc(h + 224.79));--mmkz-light:oklch(from var(--mmkz-a) 0.5941 calc(c * 1.3331) calc(h + 202.43));--mmkz-deep:oklch(from var(--mmkz-a) 0.4212 calc(c * 1.3947) calc(h + 204.79))}}
 .mmkz__hero{display:flex;align-items:flex-end;gap:14px;margin:6px 16px 0}
 .mmkz__num{font-size:64px;line-height:.92;font-weight:300;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mmkz__num small{font-size:20px;font-weight:400;letter-spacing:0;color:var(--mmkz-soft);margin-left:4px}
@@ -994,6 +1029,7 @@ function createKipNight(host, opts = {}) {
   kzScrub(q("[data-stack]"), 44, show);
   q("[data-stack]").addEventListener("pointerup", () => window.setTimeout(() => show(null), 1600));
   draw();
+  kzOnAccent(root, draw);
   const ro = new ResizeObserver(draw);
   ro.observe(rib);
   kzChrome(root);
@@ -1076,6 +1112,7 @@ export {
   kzLoop,
   kzNav,
   kzNavBtn,
+  kzOnAccent,
   kzOut,
   kzPt,
   kzRand,
